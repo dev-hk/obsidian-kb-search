@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obsidian KB Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .search-form {
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .inline-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .answer {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .answer h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .answer-text {
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .sources {
+            margin-top: 20px;
+        }
+
+        .sources h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+        }
+
+        .source-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 3px solid #764ba2;
+        }
+
+        .source-header {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .source-content {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .score-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .metadata {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8eaf6;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .index-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-card .number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .info-card .label {
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 Obsidian KB Search</h1>
+            <p class="subtitle">あなたのナレッジベースをAIで検索</p>
+        </header>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('search')">検索</button>
+                <button class="tab" onclick="switchTab('index')">インデックス管理</button>
+            </div>
+
+            <!-- Search Tab -->
+            <div id="search-tab" class="tab-content active">
+                <form class="search-form" onsubmit="performSearch(event)">
+                    <div class="form-group">
+                        <label for="query">質問を入力してください</label>
+                        <textarea id="query" placeholder="例: Javaとは何ですか？" required></textarea>
+                    </div>
+
+                    <div class="inline-group">
+                        <div class="form-group">
+                            <label for="topK">取得件数 (topK)</label>
+                            <input type="number" id="topK" value="5" min="1" max="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="scoreThreshold">スコア閾値 (0.0-1.0)</label>
+                            <input type="number" id="scoreThreshold" value="" step="0.1" min="0" max="1" placeholder="指定なし">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tags">タグフィルタ (カンマ区切り)</label>
+                        <input type="text" id="tags" placeholder="例: Java,プログラミング">
+                    </div>
+
+                    <button type="submit" id="searchBtn">検索</button>
+                </form>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>検索中...</p>
+                </div>
+
+                <div class="result" id="result"></div>
+            </div>
+
+            <!-- Index Management Tab -->
+            <div id="index-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="vaultPath">Vaultパス</label>
+                    <input type="text" id="vaultPath" value="/vault" placeholder="/vault">
+                </div>
+
+                <div class="button-group">
+                    <button onclick="createIndex(false)">フルインデックス作成</button>
+                    <button onclick="createIndex(true)">強制再インデックス</button>
+                    <button onclick="incrementalIndex()">差分インデックス</button>
+                    <button onclick="checkStatus()">ステータス確認</button>
+                </div>
+
+                <div class="loading" id="indexLoading">
+                    <div class="spinner"></div>
+                    <p>処理中...</p>
+                </div>
+
+                <div id="indexResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        async function performSearch(event) {
+            event.preventDefault();
+
+            const query = document.getElementById('query').value;
+            const topK = parseInt(document.getElementById('topK').value);
+            const scoreThreshold = document.getElementById('scoreThreshold').value;
+            const tagsInput = document.getElementById('tags').value;
+
+            const request = {
+                query: query,
+                topK: topK
+            };
+
+            if (scoreThreshold) {
+                request.scoreThreshold = parseFloat(scoreThreshold);
+            }
+
+            if (tagsInput) {
+                request.tags = tagsInput.split(',').map(t => t.trim()).filter(t => t);
+                request.tagOperator = 'OR';
+            }
+
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('result').classList.remove('active');
+            document.getElementById('searchBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                displayError('検索中にエラーが発生しました: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('searchBtn').disabled = false;
+            }
+        }
+
+        function displayResult(data) {
+            const resultDiv = document.getElementById('result');
+
+            if (data.status === 'error') {
+                resultDiv.innerHTML = `
+                    <div class="status-message status-error">
+                        <strong>エラー:</strong> ${data.message || data.error}
+                    </div>
+                `;
+            } else {
+                let sourcesHtml = '';
+                if (data.sources && data.sources.length > 0) {
+                    sourcesHtml = data.sources.map((source, index) => `
+                        <div class="source-item">
+                            <div class="source-header">
+                                📄 ${source.filePath}
+                                <span class="score-badge">スコア: ${(source.score * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="source-content">${escapeHtml(source.chunk)}</div>
+                        </div>
+                    `).join('');
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="answer">
+                        <h3>💡 回答</h3>
+                        <div class="answer-text">${escapeHtml(data.answer)}</div>
+                    </div>
+
+                    ${sourcesHtml ? `
+                        <div class="sources">
+                            <h3>📚 出典 (${data.sources.length}件)</h3>
+                            ${sourcesHtml}
+                        </div>
+                    ` : ''}
+
+                    <div class="metadata">
+                        <strong>信頼度:</strong> ${(data.confidence * 100).toFixed(1)}% |
+                        <strong>実行時間:</strong> ${data.metadata.executionTimeMs}ms |
+                        <strong>取得チャンク数:</strong> ${data.metadata.chunksRetrieved}
+                    </div>
+                `;
+            }
+
+            resultDiv.classList.add('active');
+        }
+
+        function displayError(message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <div class="status-message status-error">
+                    <strong>エラー:</strong> ${message}
+                </div>
+            `;
+            resultDiv.classList.add('active');
+        }
+
+        async function createIndex(forceReindex) {
+            const vaultPath = document.getElementById('vaultPath').value;
+
+            document.getElementById('indexLoading').classList.add('active');
+            document.getElementById('indexResult').innerHTML = '';
+
+            try {
+                const response = await fetch('/api/index', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vaultPath, forceReindex })
+                });
+
+                const data = await response.json();
+                displayIndexResult(data);
+            } catch (error) {
+                displayIndexError('インデックス作成中にエラーが発生しました: ' + error.message);
+            } finally {
+                document.getElementById('indexLoading').classList.remove('active');
+            }
+        }
+
+        async function incrementalIndex() {
+            const vaultPath = document.getElementById('vaultPath').value;
+
+            document.getElementById('indexLoading').classList.add('active');
+            document.getElementById('indexResult').innerHTML = '';
+
+            try {
+                const response = await fetch('/api/index/incremental', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vaultPath })
+                });
+
+                const data = await response.json();
+                displayIncrementalResult(data);
+            } catch (error) {
+                displayIndexError('差分インデックス作成中にエラーが発生しました: ' + error.message);
+            } finally {
+                document.getElementById('indexLoading').classList.remove('active');
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/index/status');
+                const data = await response.json();
+
+                document.getElementById('indexResult').innerHTML = `
+                    <div class="status-message status-success">
+                        <strong>ステータス:</strong> ${data.status}<br>
+                        <strong>コレクション名:</strong> ${data.collectionName}<br>
+                        <strong>メッセージ:</strong> ${data.message}
+                    </div>
+                `;
+            } catch (error) {
+                displayIndexError('ステータス確認中にエラーが発生しました: ' + error.message);
+            }
+        }
+
+        function displayIndexResult(data) {
+            const resultDiv = document.getElementById('indexResult');
+
+            if (data.status === 'success') {
+                resultDiv.innerHTML = `
+                    <div class="status-message status-success">
+                        <strong>成功!</strong> ${data.message}
+                    </div>
+                    <div class="index-info">
+                        <div class="info-card">
+                            <div class="number">${data.filesProcessed}</div>
+                            <div class="label">処理ファイル数</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="number">${data.chunksCreated}</div>
+                            <div class="label">作成チャンク数</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="status-message status-error">
+                        <strong>エラー:</strong> ${data.message}
+                    </div>
+                `;
+            }
+        }
+
+        function displayIncrementalResult(data) {
+            const resultDiv = document.getElementById('indexResult');
+
+            if (data.status === 'success') {
+                resultDiv.innerHTML = `
+                    <div class="status-message status-success">
+                        <strong>成功!</strong> ${data.message}
+                    </div>
+                    <div class="index-info">
+                        <div class="info-card">
+                            <div class="number">${data.totalFiles}</div>
+                            <div class="label">総ファイル数</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="number">${data.newFiles}</div>
+                            <div class="label">新規</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="number">${data.modifiedFiles}</div>
+                            <div class="label">変更</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="number">${data.unchangedFiles}</div>
+                            <div class="label">未変更</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="number">${data.chunksCreated}</div>
+                            <div class="label">チャンク作成</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="status-message status-error">
+                        <strong>エラー:</strong> ${data.message}
+                    </div>
+                `;
+            }
+        }
+
+        function displayIndexError(message) {
+            document.getElementById('indexResult').innerHTML = `
+                <div class="status-message status-error">
+                    <strong>エラー:</strong> ${message}
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

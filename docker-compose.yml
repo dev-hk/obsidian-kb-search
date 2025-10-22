@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  chromadb:
+    image: chromadb/chroma:0.4.15
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadb_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - OBSIDIAN_VAULT_PATH=/vault
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - CHROMADB_BASE_URL=http://chromadb:8000
+      - OLLAMA_EMBEDDING_MODEL=mxbai-embed-large
+      - OLLAMA_GENERATION_MODEL=llama3.2
+      - OLLAMA_TIMEOUT_SECONDS=300
+      - CHUNKING_SIZE=500
+      - CHUNKING_OVERLAP=100
+    volumes:
+      - ${OBSIDIAN_VAULT_HOST_PATH:-./vault}:/vault:ro
+    depends_on:
+      - chromadb
+      - ollama
+    restart: on-failure
+
+volumes:
+  chromadb_data:
+  ollama_data:
